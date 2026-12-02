@@ -1,0 +1,31 @@
+# 發佈 site/ 到 GitHub Pages，並每 6 小時從 CelesTrak 更新衛星 TLE（瀏覽器無法跨網域直接抓 CelesTrak，所以由這裡代抓）
+name: Pages
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update TLE (keeps bundled copy if CelesTrak is unreachable)
+        run: python3 scripts/update_tle.py site/tle.txt || true
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
