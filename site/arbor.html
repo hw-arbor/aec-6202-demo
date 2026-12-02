@@ -64,7 +64,7 @@ canvas{display:block;width:100%;height:100%}
 @keyframes bl{50%{opacity:0}}
 /* sat data */
 .satd{display:flex;gap:14px;padding:12px 14px;height:100%;align-items:stretch}
-.satd canvas{width:44%;height:auto;border-radius:4px;border:1px solid var(--line);min-height:100px}
+.satd canvas{width:44%;height:auto;align-self:flex-start;aspect-ratio:300/210;border-radius:4px;border:1px solid var(--line);min-height:100px}
 .satd dl{font-size:15px;line-height:1.9;flex:1}.satd dt{display:inline;color:var(--sub)}.satd dd{display:inline}
 .satd dd::after{content:"";display:block}
 /* globe */
@@ -111,7 +111,9 @@ tr:last-child td{border-bottom:none}
 .tile .v .mid{font-size:17px;white-space:nowrap;display:block}.tile .v .mid small{font-size:14px;color:var(--sub)}
 .mini{height:4px;border-radius:2px;background:#183358;margin-top:6px;overflow:hidden}.mini i{display:block;height:100%;background:#3edc6e}
 @media (max-width:1200px){
-  html,body{overflow:auto}
+  html,body{overflow:auto;height:auto}
+  #pass .pb{overflow-x:auto}
+  #pass table{min-width:430px}
   .app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;height:auto}
   header{grid-column:1;flex-wrap:wrap;padding:10px 16px;gap:10px}.devbar{margin-left:0;flex-wrap:wrap}
   nav{display:flex;overflow-x:auto}nav a{padding:10px 14px;white-space:nowrap}nav .sim{display:none}
@@ -119,6 +121,35 @@ tr:last-child td{border-bottom:none}
   main{grid-template-columns:minmax(0,1fr);grid-template-areas:"heat" "ai" "sat" "globe" "pass" "fleet" "link" "log" "sys";grid-template-rows:none;padding:12px 16px}
   #heat{height:440px}#globeP{height:440px}#fleet{height:auto}#link{height:240px}.tiles{grid-template-columns:repeat(2,1fr)}
   .fleetw{position:static;grid-template-columns:1fr;grid-template-rows:auto 220px}
+}
+@media (max-width:520px){#pass table{font-size:13px}#pass td,#pass th{padding:6px 7px}}
+/* ===== RWD：直立螢幕（寬 ≥700）一頁放滿兩欄；手機沿用上方的單欄捲動版；轉向時自動切換 ===== */
+@media (orientation:portrait) and (min-width:700px){
+  html,body{overflow:hidden}
+  .app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;height:100vh}
+  header{grid-column:1;flex-wrap:wrap;padding:10px 16px;gap:8px 18px;height:auto}
+  .ttl{flex:1;min-width:0}
+  .ttl h1{font-size:24px;white-space:normal}
+  .clock{order:2;margin-left:auto}
+  .devbar{order:3;flex-basis:100%;margin-left:0;justify-content:space-between;flex-wrap:nowrap}
+  nav{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:0}
+  nav a{padding:10px 14px;white-space:nowrap;font-size:15px;border-left:0;border-bottom:3px solid transparent}
+  nav a.on{border-bottom-color:#7cc0ff}
+  nav .sim{display:none}
+  main{grid-template-columns:1fr 1fr;padding:10px 12px;gap:10px;
+    grid-template-rows:2.7fr 1.25fr 1.7fr auto 1.25fr auto auto;
+    grid-template-areas:"heat heat" "ai sat" "globe globe" "pass pass" "fleet link" "log log" "sys sys"}
+  #heat,#globeP,#link,#fleet{height:auto}
+  .legend{display:block}
+  .tabs{left:58px}
+  .fleetw{position:absolute;inset:0;grid-template-columns:230px 1fr;grid-template-rows:none}
+  .tiles{grid-template-columns:repeat(5,1fr);height:auto;padding:10px}
+  .tile{padding:8px 10px;gap:10px}.tile svg{flex:none}
+  .tile svg{width:36px;height:36px}
+  .logl{line-height:1.7}
+  .gctl{flex-direction:row;bottom:10px}
+  .aibox .tx{min-height:0;font-size:14.5px;line-height:1.55}
+  .satd dl{font-size:14px;line-height:1.7}
 }
 </style>
 </head>
@@ -239,7 +270,7 @@ function fields(lon,lat,t){
   return{sst,chl,pot:0.2+pot*0.8}
 }
 // ---------- heat map ----------
-const HB={x0:120.6,x1:125.4,y0:20.75,y1:25.45};
+const HB0={x0:120.6,x1:125.4,y0:20.75,y1:25.45},HB={...HB0};
 let layer="ai";
 const hc=$("#hc"),hx=hc.getContext("2d");
 const GW=200,GH=150,heatImg=document.createElement("canvas");heatImg.width=GW;heatImg.height=GH;
@@ -267,7 +298,11 @@ function fishMark(ctx,x,y,r){ctx.save();ctx.translate(x,y);ctx.strokeStyle="#fff
   ctx.fillStyle="#d22";ctx.beginPath();ctx.arc(-r*.3,-r*.05,1.8,0,7);ctx.fill();ctx.restore()}
 function drawHeat(){
   const {w,h,dpr}=fit(hc);hx.setTransform(dpr,0,0,dpr,0,0);hx.clearRect(0,0,w,h);
-  const L=50,T=52,R=w-84,B=h-34;const P=(lon,lat)=>[L+(lon-HB.x0)/(HB.x1-HB.x0)*(R-L),T+(HB.y1-lat)/(HB.y1-HB.y0)*(B-T)];
+  const lg=hc.parentNode.querySelector('.legend');let L=50,T=52,R=w-(lg&&lg.offsetParent?84:14),B=h-34;
+  if(matchMedia("(orientation: portrait)").matches){if((R-L)/(B-T)>1.8){const cw=(B-T)*1.8,m=((R-L)-cw)/2;L+=m;R-=m} // 直立版：依框的長寬比調整經緯範圍，地圖不變形
+    const ratio=(R-L)/(B-T),k=Math.cos(23.2*D2R),need=[4.0*k,3.8];let ux,uy;if(ratio*need[1]>=need[0]){uy=need[1];ux=uy*ratio}else{ux=need[0];uy=ux/ratio}
+    const nb={x0:122.8-ux/k/2,x1:122.8+ux/k/2,y0:23.45-uy/2,y1:23.45+uy/2};
+    if(Math.abs(nb.x0-HB.x0)+Math.abs(nb.y0-HB.y0)>1e-3){Object.assign(HB,nb);buildMask();renderField()}}else if(HB.x0!==HB0.x0||HB.y0!==HB0.y0){Object.assign(HB,HB0);buildMask();renderField()}const P=(lon,lat)=>[L+(lon-HB.x0)/(HB.x1-HB.x0)*(R-L),T+(HB.y1-lat)/(HB.y1-HB.y0)*(B-T)];
   hx.fillStyle="#081831";hx.fillRect(L,T,R-L,B-T);
   hx.imageSmoothingEnabled=true;hx.imageSmoothingQuality="high";hx.drawImage(heatImg,L,T,R-L,B-T);
   hx.save();hx.beginPath();hx.rect(L,T,R-L,B-T);hx.clip();drawLand(hx,P,L,T,R,B);
@@ -281,8 +316,8 @@ function drawHeat(){
   hx.restore();
   hx.strokeStyle="#2a5590";hx.lineWidth=1;hx.strokeRect(L,T,R-L,B-T);
   hx.fillStyle="#cfe0ff";hx.font="14px 'Noto Sans TC',sans-serif";hx.textAlign="right";hx.textBaseline="middle";
-  for(let la=21;la<=25;la++){const[,y]=P(0,la);hx.fillText(la+"°N",L-6,y)}
-  hx.textAlign="center";hx.textBaseline="top";for(let lo=121;lo<=125;lo++){const[x]=P(lo,0);hx.fillText(lo+"°E",x,B+7)}
+  for(let la=Math.ceil(HB.y0);la<=Math.floor(HB.y1);la++){const[,y]=P(0,la);hx.fillText(la+"°N",L-6,y)}
+  hx.textAlign="center";hx.textBaseline="top";for(let lo=Math.ceil(HB.x0);lo<=Math.floor(HB.x1);lo++){const[x]=P(lo,0);hx.fillText(lo+"°E",x,B+7)}
   hx.textAlign="start";hx.textBaseline="alphabetic";
 }
 $("#tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;layer=b.dataset.k;$("#tabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
