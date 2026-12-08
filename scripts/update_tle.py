@@ -6,7 +6,8 @@ CelesTrak 要求不要太頻繁抓取：排程每 6 小時一次即可。
 """
 import os, sys, tempfile, urllib.request
 
-SATS = {60530: "TORO", 44349: "FORMOSAT 7-1", 66666: "FORMOSAT-8A"}  # NORAD 編號
+SATS = {60530: "TORO", 44349: "FORMOSAT 7-1", 66666: "FORMOSAT-8A",  # 台灣版（arbor / pyras）
+        43065: "GCOM-C (SHIKISAI)", 38337: "GCOM-W (SHIZUKU)", 39766: "ALOS-2 (DAICHI-2)", 42738: "QZS-2 (MICHIBIKI-2)"}  # 日本版（shinden-ja / shinden-en）
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/opt/aec6202-dashboard/tle.txt"
 URL = "https://celestrak.org/NORAD/elements/gp.php?CATNR={}&FORMAT=TLE"
 
@@ -14,6 +15,7 @@ def fetch(catnr):
     req = urllib.request.Request(URL.format(catnr), headers={"User-Agent": "aec6202-dashboard/1.0"})
     with urllib.request.urlopen(req, timeout=30) as r:
         lines = [l.rstrip() for l in r.read().decode("utf-8", "replace").splitlines() if l.strip()]
+    print("CelesTrak:", lines[0] if lines else "?")
     l1 = next(l for l in lines if l.startswith("1 "))
     l2 = next(l for l in lines if l.startswith("2 "))
     if int(l1[2:7]) != catnr or int(l2[2:7]) != catnr:
