@@ -24,7 +24,7 @@ jobs:
       - name: Update TLE (keeps bundled copy if CelesTrak is unreachable)
         run: python3 scripts/update_tle.py site/tle.txt || true
       - name: Show TLE set
-        run: cat site/tle.txt
+        run: sed "s/^/::notice::/" site/tle.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
