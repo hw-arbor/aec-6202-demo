@@ -23,8 +23,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Update TLE (keeps bundled copy if CelesTrak is unreachable)
         run: python3 scripts/update_tle.py site/tle.txt || true
-      - name: Show TLE set
-        run: tail -n 3 site/tle.txt | sed "s/^/::notice::/"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
