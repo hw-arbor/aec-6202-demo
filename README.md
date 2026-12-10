@@ -3,6 +3,7 @@
 Demo only · Fishing, fleet & system data are simulated · Orbit data: CelesTrak · Not for commercial or navigational use
 
 - ARBOR AEC-6202 版：https://hw-arbor.github.io/aec-6202-demo/arbor.html
+- ARBOR AEC-6202 英文版：https://hw-arbor.github.io/aec-6202-demo/arbor_en.html
 - PYRAS Super Router 版：https://hw-arbor.github.io/aec-6202-demo/pyras.html
 
 衛星（TORO 60530、FORMOSAT 7-1 44349、FORMOSAT-8A 66666）位置與臺北過境時間以 CelesTrak 公開 TLE + satellite.js（MIT）SGP4 即時計算。
